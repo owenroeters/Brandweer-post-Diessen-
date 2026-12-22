@@ -1,5 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>test</title><pre id="o"></pre><script>
-const U=['https://beta.alarmeringdroid.nl/api2/find/%7B%22capcodes%22:%5B%221201999%22%5D%7D','https://www.alarmeringdroid.nl/api2/find/','https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=Diessen&rows=1'];
-for(const u of U)fetch(u).then(r=>r.text().then(t=>o.textContent+='OK '+r.status+' '+t.length+' '+u+'\n')).catch(e=>o.textContent+='FOUT '+e+' '+u+'\n');
-for(const u of ['https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/14/8427/5461.png','https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/14/8427/5461.png']){const i=new Image;i.onload=()=>o.textContent+='TEGEL '+i.width+' '+u+'\n';i.onerror=()=>o.textContent+='TEGELFOUT '+u+'\n';i.src=u;document.body.append(i)}
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>test2</title><pre id="o"></pre><script>
+const U=['https://p2000.brandweer-berkel-enschot.nl/homeassistant/rss.asp','https://feeds.livep2000.nl/?r=20&d=1','https://feeds.livep2000.nl/','https://monitor.p2000alarm.nl/plaats/Diessen','https://www.p2000-online.net/p2000.py','https://p2000.page/','https://112-nu.nl/','https://www.112meldingen.nl/','https://a-alerts.nl/','https://www.livep2000.nl/','https://www.112centraal.nl/','https://alarmeringen.nl/feeds/city/diessen.rss','https://alarmeringen.nl/feeds/all.rss','https://alarmeringen.nl/noord-brabant/midden-en-west-brabant/diessen/'];
+for(const u of U)fetch(u).then(r=>r.text().then(t=>o.textContent+='OK '+r.status+' '+t.length+' '+u+' '+t.slice(0,300).replace(/\s+/g,' ')+'\n')).catch(e=>o.textContent+='FOUT '+u+'\n');
 </script>
