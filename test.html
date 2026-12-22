@@ -1,4 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>test2</title><pre id="o"></pre><script>
-const U=['https://p2000.brandweer-berkel-enschot.nl/homeassistant/rss.asp','https://feeds.livep2000.nl/?r=20&d=1','https://feeds.livep2000.nl/','https://monitor.p2000alarm.nl/plaats/Diessen','https://www.p2000-online.net/p2000.py','https://p2000.page/','https://112-nu.nl/','https://www.112meldingen.nl/','https://a-alerts.nl/','https://www.livep2000.nl/','https://www.112centraal.nl/','https://alarmeringen.nl/feeds/city/diessen.rss','https://alarmeringen.nl/feeds/all.rss','https://alarmeringen.nl/noord-brabant/midden-en-west-brabant/diessen/'];
-for(const u of U)fetch(u).then(r=>r.text().then(t=>o.textContent+='OK '+r.status+' '+t.length+' '+u+' '+t.slice(0,300).replace(/\s+/g,' ')+'\n')).catch(e=>o.textContent+='FOUT '+u+'\n');
-</script>
