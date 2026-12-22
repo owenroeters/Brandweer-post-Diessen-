@@ -9,7 +9,7 @@ function lees(j,nu=new Date()){
     const c=(x.capcodes||[]).map(q=>String(q.capcode)).filter(q=>CAPS.includes(q)),d=/^(\d\d)-(\d\d)$/.exec(x.datum||'');
     if(!c.length||!d||String(x.dienstid)!=='2')continue;
     let y=nu.getUTCFullYear();if(+d[2]>nu.getUTCMonth()+2)y--;
-    const med=MED.test(x.melding),plaats=String(x.plaats||'').replace(/^\d{4}[A-Z]{2}\s*/,'').replace(/^./,q=>q.toUpperCase());
+    const med=MED.test(x.melding),plaats=String(x.plaats||'').replace(/^\d{4}[A-Z]{2}\s*/,'').replace(/^./,q=>q.toUpperCase()).replace(/ (?!aan |de |den |en |op |in |van |het )[a-z]/g,q=>q.toUpperCase());
     uit.push({id:String(x.id),datum:`${y}-${d[2]}-${d[1]}`,tijd:String(x.tijd).slice(0,5),caps:c,plaats,
       tekst:med?(/^P ?\d/.exec(x.melding)||[''])[0]+' Assistentie ambulance '+plaats:String(x.melding).slice(0,300),
       straat:med?'':String(x.straat||''),lat:med?null:+x.lat||null,lon:med?null:+x.lon||null});
