@@ -1,0 +1,2 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>test4</title><pre id="o"></pre><script>
+fetch('https://router.project-osrm.org/route/v1/driving/5.1751,51.47604;5.137,51.485?overview=false').then(r=>r.json()).then(j=>o.textContent='OK '+j.routes[0].duration+' s '+j.routes[0].distance+' m').catch(e=>o.textContent='FOUT '+e)</script>
