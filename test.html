@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>test</title><pre id="o"></pre><script>
+const U=['https://beta.alarmeringdroid.nl/api2/find/%7B%22capcodes%22:%5B%221201999%22%5D%7D','https://www.alarmeringdroid.nl/api2/find/','https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=Diessen&rows=1'];
+for(const u of U)fetch(u).then(r=>r.text().then(t=>o.textContent+='OK '+r.status+' '+t.length+' '+u+'\n')).catch(e=>o.textContent+='FOUT '+e+' '+u+'\n');
+for(const u of ['https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/14/8427/5461.png','https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/14/8427/5461.png']){const i=new Image;i.onload=()=>o.textContent+='TEGEL '+i.width+' '+u+'\n';i.onerror=()=>o.textContent+='TEGELFOUT '+u+'\n';i.src=u;document.body.append(i)}
+</script>
