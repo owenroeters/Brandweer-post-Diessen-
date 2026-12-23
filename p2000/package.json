@@ -1,5 +1,5 @@
 {
-  "name": "p2000-diessen",
+  "name": "brandweer-post-diessen",
   "private": true,
   "type": "module",
   "scripts": { "deploy": "wrangler deploy", "test": "node test/controle.mjs" },

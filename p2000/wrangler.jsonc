@@ -1,6 +1,6 @@
 {
   // P2000-server van Post Diessen: haalt meldingen op, bewaart ze en geeft ze versleuteld aan het dashboard.
-  "name": "p2000-diessen",
+  "name": "brandweer-post-diessen",
   "main": "src/index.js",
   "compatibility_date": "2025-10-01",
   "workers_dev": true,
