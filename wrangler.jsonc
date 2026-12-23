@@ -5,6 +5,7 @@
   "main": "p2000/src/index.js",
   "compatibility_date": "2025-10-01",
   "workers_dev": true,
+  "preview_urls": false,
   "triggers": { "crons": ["*/5 * * * *"] },
   "durable_objects": { "bindings": [{ "name": "P2000", "class_name": "P2000" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["P2000"] }],
