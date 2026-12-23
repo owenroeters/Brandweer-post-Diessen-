@@ -7,6 +7,7 @@ let fout = 0; const ok = (n, g) => { console.log((g ? 'goed  ' : 'FOUT  ') + n);
 const MND = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const rssTijd = ms => { const p = new Date(ms).toLocaleString('sv-SE', { timeZone: 'Europe/Amsterdam' }).match(/\d+/g); return `Wed, ${p[2]} ${MND[p[1] - 1]} ${p[0]} ${p[3]}:${p[4]}:${p[5]} Z`; };
 const item = (id, tekst, ms, titel = 'Met Spoed') => `<item> <guid isPermaLink="false">112-nu.nl:${id}</guid> <link>https://112-nu.nl/melding/${id}/diessen/kerkstraat/brandweer.html</link> <category>BRA</category> <title>${titel}</title> <description>${tekst}</description> <pubDate>${rssTijd(ms)}</pubDate> </item>`;
+const buur = (id, tekst, ms, plek) => item(id, tekst, ms).replace('diessen/kerkstraat', plek);
 const rss = (...i) => `<?xml version="1.0" encoding="utf-8"?> <rss version="2.0"> <channel> <title>Meldingen brandweer</title> ${i.join(' ')} </channel> </rss>`;
 const la = (id, message, ms, capcodes, location = {}) => ({ id, message, received_at: new Date(ms).toISOString(), capcodes, location });
 
@@ -56,6 +57,11 @@ ok('taken tegelijk en vlak na elkaar: één aanroep per bron', tel['livealarmeri
 ok('achtergrondtaak plant zichzelf opnieuw in, zonder open scherm', d.st.alarm > Date.now() + 25000);
 d = maak(); await d.w; A = [la(9, 'P 1 BZB-04 Reanimatie Kerkstraat Diessen 209232', nu - 1000, ['1201544'])]; X = rss(); await d.ronde();
 ok('zorgmelding bewaard zonder straat en omschrijving', rij(d)[0].message === 'P 1 Assistentie ambulance Diessen' && !rij(d)[0].street && !JSON.stringify(rij(d)).includes('Reanimatie') && rij(d)[0].latitude === null);
+const zorgrij = rij(d)[0]; ok('eigen voertuig blijft bekend bij een zorgmelding', zorgrij.units === '20-9232');
+d = maak(); await d.w; A = [la(20, 'P 1 BOB-03 BR woning Kerkstraat Diessen 209261 209281', nu - 60000, ['1201583'])]; X = rss(buur(80, 'P 1 BOB-03 BR woning Kerkstraat Diessen 224041 225067', nu - 600000, 'diessen/kerkstraat'), buur(81, 'P 1 BR ergens anders 221551', nu - 600000, 'reusel/lokbossen')); await d.ronde();
+ok('voertuigen van andere posten op hetzelfde adres worden toegevoegd', rij(d).length === 1 && rij(d)[0].units === '20-9261,20-9281,22-4041,22-5067');
+X = rss(buur(82, 'P 1 BOB-12 (Grote BR) BR woning Kerkstraat Diessen 225183', nu - 1000, 'diessen/kerkstraat')); opnieuw(d); await d.ronde();
+ok('voertuigen van een latere opschaling komen erbij', rij(d)[0].units.endsWith('22-5183') && rij(d).length === 1);
 const env = { P2000: { idFromName: () => 1, get: () => ({ fetch: u => d.fetch(new Request(u)) }) } }, R = await worker.fetch(new Request('https://x/'), env), B = await R.text(), C = await (await worker.fetch(new Request('https://x/controle'), env)).text();
 ok('antwoord is versleuteld en bevat de sleutel niet', !/p2k_live|Diessen/.test(B + C) && JSON.parse(B).nu > 0);
 ok('sleutel gaat alleen naar LiveAlarmering', kop.length > 0 && kop.every(h => h === 'livealarmering.nl'));

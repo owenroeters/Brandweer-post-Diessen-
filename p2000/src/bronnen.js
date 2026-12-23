@@ -18,6 +18,10 @@ export const prioriteit = (t, extra = '') => { const m = PRIO.exec(t); return m 
 // kleine letters, leestekens worden spaties; prioriteit en voertuignummers blijven staan
 export const gelijk = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+// alle gealarmeerde voertuigen in een bericht, ook van andere posten: 209232 wordt 20-9232
+export const eenheden = t => [...new Set([...String(t).matchAll(/(?<![\d-])(\d\d)-?(\d{4})(?![\d-])/g)].map(m => m[1] + '-' + m[2]))].filter(e => +e.slice(0, 2) >= 1 && +e.slice(0, 2) <= 27);
+export const slak = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export function schoneTekst(t) {
   const E = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', eacute: 'é', euml: 'ë', iuml: 'ï', ouml: 'ö', uuml: 'ü' };
   const uit = s => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (h, c) => { try { return c[0] === '#' ? String.fromCodePoint(/^#x/i.test(c) ? parseInt(c.slice(2), 16) : +c.slice(1)) : E[c.toLowerCase()] ?? h; } catch { return ' '; } });
@@ -59,7 +63,7 @@ export function van112nu(xml) {
     const staat = n => new RegExp(`(?<!\\d)${n}(?!\\d)`).test(alles), caps = new Set();
     for (const c of Object.keys(CAPCODES)) { const lang = zevental(c), kort = lang.replace(/^0+/, ''); if (staat(lang) || (kort.length >= 6 && staat(kort))) caps.add(lang); }
     for (const [v, c] of Object.entries(VOERTUIGEN)) if (staat(v) || staat(v.slice(0, 2) + '-' + v.slice(2))) caps.add(c);
-    const w = /\/melding\/\d+\/([^/]+)\/(?:([^/]+)\/)?/.exec(link) || [], los = q => q && !/\.html$/.test(q) ? net(q.replace(/-/g, ' ')) : '';
-    return { bron: '112-nu', sleutel: link || [veld('guid'), datum, titel].join('|'), ms, tekst, caps: [...caps], plaats: los(w[1]), straat: '', lat: null, lon: null, prio: prioriteit(tekst, titel) };
+    const w = /\/melding\/\d+\/([^/]+)\/(?:([^/]+)\/)?/.exec(link) || [], plek = w[1] && w[2] ? w[1] + '/' + w[2] : '', los = q => q && !/\.html$/.test(q) ? net(q.replace(/-/g, ' ')) : '';
+    return { bron: '112-nu', sleutel: link || [veld('guid'), datum, titel].join('|'), ms, tekst, plek, caps: [...caps], plaats: los(w[1]), straat: '', lat: null, lon: null, prio: prioriteit(tekst, titel) };
   });
 }

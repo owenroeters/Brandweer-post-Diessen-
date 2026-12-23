@@ -1,5 +1,5 @@
 // P2000-server van Post Diessen. Informatiescherm, geen vervanging van de officiële alarmering.
-import { CAPCODES, vanLiveAlarmering, van112nu, gelijk, naarNL } from './bronnen.js';
+import { CAPCODES, vanLiveAlarmering, van112nu, gelijk, naarNL, eenheden, slak } from './bronnen.js';
 
 const SITE = 'https://owenroeters.github.io';
 const PUB = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxPv1We3f82I2TaoL6xVEvOXkCJsbwomyDFHA7WT2uVlt0WjQvJ0X2NMKFuVSir/07t0WX2FkT1ajhVO4+wSgx1/0VvBQYVoGzTZaZjBQ9o66+dcPivKC+YZiWA/s5Ynwsk5Rv3Gk+SVoXL87cyKCY7qHkjW0hrywgP9EjddChHbQoK5Fvs3MTlgWtFlvQlzcH4wkirlZ2uX5/cCpYcmcjfOFEgGcOXBV0QlDFdy4yobyNvGOoz7CH/rZy0Wouw3idXsONU2jQY7xCUOn/RR58H02UmizsbTdgKE4XRhl5my0hd7sJTbDxll5hUhPSL0ETcdaqjc99K1N/kdkcokAQwIDAQAB'; // openbare sleutel: hiermee kun je alleen versleutelen, niet lezen
@@ -29,6 +29,9 @@ export class P2000 {
     ctx.blockConcurrencyWhile(async () => {
       this.sql.exec(`CREATE TABLE IF NOT EXISTS p2000_capcodes (capcode TEXT PRIMARY KEY, description TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)`);
       this.sql.exec(`CREATE TABLE IF NOT EXISTS p2000_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, source_key TEXT NOT NULL UNIQUE, text_key TEXT NOT NULL, alerted_at INTEGER NOT NULL, priority INTEGER NOT NULL DEFAULT 2, message TEXT NOT NULL, matched_capcodes TEXT NOT NULL, street TEXT, city TEXT, latitude REAL, longitude REAL, created_at INTEGER NOT NULL)`);
+      if (!this.sql.exec('PRAGMA table_info(p2000_alerts)').toArray().some(k => k.name === 'units')) this.sql.exec(`ALTER TABLE p2000_alerts ADD COLUMN units TEXT NOT NULL DEFAULT ''`);
+      // tijdelijk: berichten van andere posten, om bij een eigen melding alle voertuigen te kunnen tonen
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS p2000_buren (sleutel TEXT PRIMARY KEY, plek TEXT NOT NULL, ms INTEGER NOT NULL, units TEXT NOT NULL)`);
       this.sql.exec(`CREATE INDEX IF NOT EXISTS p2000_tijd ON p2000_alerts (alerted_at)`);
       this.sql.exec(`CREATE TABLE IF NOT EXISTS p2000_sources (source TEXT PRIMARY KEY, last_attempt_at INTEGER, last_success_at INTEGER, last_error TEXT)`);
       const C = Object.keys(CAPCODES);
@@ -60,7 +63,21 @@ export class P2000 {
     for (const x of klaar.flat().filter(x => x.ms).sort((a, b) => a.ms - b.ms)) { const id = await this.bewaar(x); if (id) nieuw.push([id, x]); }
     this.klaar = null;
     for (const [id, x] of nieuw) await this.zoekPlek(id, x); // pas nadat de melding al zichtbaar is
+    this.buren(klaar.flat());
     if (nieuw.length) this.sql.exec('DELETE FROM p2000_alerts WHERE alerted_at < ?', Date.now() - 400 * 864e5);
+  }
+
+  // zelfde straat en plaats, van 2 uur ervoor tot 6 uur erna: dan hoort het voertuig bij dezelfde inzet
+  buren(L, nu = Date.now()) {
+    for (const x of L) if (x.plek && x.ms && x.ms <= nu + 120000 && !ZORG.test(x.tekst)) {
+      const e = eenheden(x.tekst);
+      if (e.length && !this.sql.exec('SELECT 1 AS x FROM p2000_buren WHERE sleutel = ?', x.sleutel).toArray().length) this.sql.exec('INSERT INTO p2000_buren (sleutel, plek, ms, units) VALUES (?, ?, ?, ?)', x.sleutel, x.plek, x.ms, e.join());
+    }
+    if (this.sql.exec('SELECT 1 AS x FROM p2000_buren WHERE ms < ? LIMIT 1', nu - 9 * 36e5).toArray().length) this.sql.exec('DELETE FROM p2000_buren WHERE ms < ?', nu - 9 * 36e5);
+    for (const r of this.sql.exec(`SELECT id, alerted_at AS ms, street, city, units FROM p2000_alerts WHERE alerted_at > ? AND street <> '' AND city <> ''`, nu - 7 * 36e5).toArray()) {
+      const al = r.units.split(',').filter(Boolean), samen = [...new Set([...al, ...this.sql.exec('SELECT units FROM p2000_buren WHERE plek = ? AND ms BETWEEN ? AND ? ORDER BY ms', slak(r.city) + '/' + slak(r.street), r.ms - 2 * 36e5, r.ms + 6 * 36e5).toArray().flatMap(b => b.units.split(','))])];
+      if (samen.length > al.length) { this.sql.exec('UPDATE p2000_alerts SET units = ? WHERE id = ?', samen.join(), r.id); this.klaar = null; }
+    }
   }
 
   // filtert, ontdubbelt en bewaart; geeft het nummer van een nieuwe melding terug
@@ -77,8 +94,8 @@ export class P2000 {
       return 0;
     }
     const z = ZORG.test(x.tekst);
-    return this.sql.exec('INSERT INTO p2000_alerts (source, source_key, text_key, alerted_at, priority, message, matched_capcodes, street, city, latitude, longitude, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
-      x.bron, sk, tk, x.ms, x.prio, z ? this.zorg(x.prio, x.plaats) : x.tekst.slice(0, 400), caps.join(), z ? '' : x.straat || '', x.plaats || '', z ? null : x.lat, z ? null : x.lon, nu).toArray()[0].id;
+    return this.sql.exec('INSERT INTO p2000_alerts (source, source_key, text_key, alerted_at, priority, message, matched_capcodes, street, city, latitude, longitude, created_at, units) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      x.bron, sk, tk, x.ms, x.prio, z ? this.zorg(x.prio, x.plaats) : x.tekst.slice(0, 400), caps.join(), z ? '' : x.straat || '', x.plaats || '', z ? null : x.lat, z ? null : x.lon, nu, eenheden(x.tekst).join()).toArray()[0].id;
   }
   zorg(prio, plaats) { return `P ${prio} Assistentie ambulance ${plaats || ''}`.trim(); }
 
@@ -101,7 +118,7 @@ export class P2000 {
   // het scherm leest alleen de database, versleuteld met de openbare sleutel van het dashboard
   async antwoord() {
     if (!this.klaar) {
-      const B = this.status(), m = this.sql.exec('SELECT * FROM p2000_alerts WHERE alerted_at > ? ORDER BY alerted_at DESC, id DESC LIMIT 40', Date.now() - 45 * 864e5).toArray().map(r => ({ id: 'S' + r.id, start: r.alerted_at, ...naarNL(r.alerted_at), caps: r.matched_capcodes.split(','), plaats: r.city, straat: r.street, lat: r.latitude, lon: r.longitude, tekst: r.message }));
+      const B = this.status(), m = this.sql.exec('SELECT * FROM p2000_alerts WHERE alerted_at > ? ORDER BY alerted_at DESC, id DESC LIMIT 40', Date.now() - 45 * 864e5).toArray().map(r => ({ id: 'S' + r.id, start: r.alerted_at, ...naarNL(r.alerted_at), caps: r.matched_capcodes.split(','), eenheden: r.units.split(',').filter(Boolean), plaats: r.city, straat: r.street, lat: r.latitude, lon: r.longitude, tekst: r.message }));
       const o = JSON.stringify({ t: Math.max(0, ...B.map(b => b.last_success_at || 0)), server: 1, bronnen: Object.fromEntries(B.map(b => [b.source, !b.last_error])), m });
       const s = crypto.subtle, pub = await s.importKey('spki', Uint8Array.from(atob(PUB), c => c.charCodeAt(0)), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
       const k = await s.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']), i = crypto.getRandomValues(new Uint8Array(12));
