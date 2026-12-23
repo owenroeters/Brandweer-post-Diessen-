@@ -1,0 +1,7 @@
+{
+  "name": "p2000-diessen",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node test/controle.mjs" },
+  "devDependencies": { "wrangler": "^4" }
+}
