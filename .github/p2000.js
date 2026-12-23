@@ -1,6 +1,6 @@
 // Haalt openbare P2000-meldingen van de eigen post op en versleutelt ze. Alleen het dashboard kan ze lezen.
 const {webcrypto:{subtle},webcrypto}=require('crypto'),fs=require('fs');
-const CAPS=['1200558','1201544','1201583','1201928'],PUB='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxPv1We3f82I2TaoL6xVEvOXkCJsbwomyDFHA7WT2uVlt0WjQvJ0X2NMKFuVSir/07t0WX2FkT1ajhVO4+wSgx1/0VvBQYVoGzTZaZjBQ9o66+dcPivKC+YZiWA/s5Ynwsk5Rv3Gk+SVoXL87cyKCY7qHkjW0hrywgP9EjddChHbQoK5Fvs3MTlgWtFlvQlzcH4wkirlZ2uX5/cCpYcmcjfOFEgGcOXBV0QlDFdy4yobyNvGOoz7CH/rZy0Wouw3idXsONU2jQY7xCUOn/RR58H02UmizsbTdgKE4XRhl5my0hd7sJTbDxll5hUhPSL0ETcdaqjc99K1N/kdkcokAQwIDAQAB';
+const CAPS=['1200551','1200553','1200554','1200558','1200559','1201544','1201583','1201928'],PUB='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxPv1We3f82I2TaoL6xVEvOXkCJsbwomyDFHA7WT2uVlt0WjQvJ0X2NMKFuVSir/07t0WX2FkT1ajhVO4+wSgx1/0VvBQYVoGzTZaZjBQ9o66+dcPivKC+YZiWA/s5Ynwsk5Rv3Gk+SVoXL87cyKCY7qHkjW0hrywgP9EjddChHbQoK5Fvs3MTlgWtFlvQlzcH4wkirlZ2uX5/cCpYcmcjfOFEgGcOXBV0QlDFdy4yobyNvGOoz7CH/rZy0Wouw3idXsONU2jQY7xCUOn/RR58H02UmizsbTdgKE4XRhl5my0hd7sJTbDxll5hUhPSL0ETcdaqjc99K1N/kdkcokAQwIDAQAB';
 const URL_='https://beta.alarmeringdroid.nl/api2/find/'+encodeURIComponent(JSON.stringify({capcodes:CAPS}));
 const MED=/ambu|reani|\baed\b|til\s?hulp|\btil(len)?\b|afhijs|medisch|onwel|first resp|assist.*(ambu|zorg)/i;
 function lees(j,nu=new Date()){
